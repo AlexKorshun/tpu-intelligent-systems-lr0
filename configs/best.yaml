@@ -1,0 +1,10 @@
+batch_size: 64
+dropout: 0.3665098760006582
+epochs: 30
+hidden: 433
+lr: 0.0027162701110357997
+n_layers: 3
+num_threads: 1
+seed: 0
+split_seed: 0
+weight_decay: 0.0001160249850495841
