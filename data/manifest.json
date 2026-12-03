@@ -1,0 +1,15 @@
+{
+  "source": "sklearn.datasets.load_digits",
+  "version": "1.9.1",
+  "selected": 1797,
+  "excluded": 0,
+  "selection": "all",
+  "split_seed": 0,
+  "rule": "stratified 60/20/20; test first",
+  "sizes": {
+    "train": 1077,
+    "val": 360,
+    "test": 360
+  },
+  "sha256": "fce2701d9862df1ffe1f34f4ff0d459e7d10743c87d0637469a572b0a10537ba"
+}
