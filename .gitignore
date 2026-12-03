@@ -6,3 +6,8 @@ __pycache__/
 .venv/
 mlflow_runs.csv
 *.log
+venv/
+*.py[cod]
+.ipynb_checkpoints/
+.env
+.env.*

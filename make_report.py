@@ -76,7 +76,7 @@ def table(y,h,cols,data):
         cell.set_edgecolor("#c8d4db")
         if r==0: cell.set_facecolor("#dfebef")
 
-with PdfPages("report.pdf") as pdf:
+with PdfPages("LR0-report.pdf") as pdf:
     fig=page(1,"Подбор гиперпараметров MLP")
     para(.815,"Превышает ли выигрыш от настройки сети разброс точности при смене seed обучения? До запусков прогнозировался размах 0,5–1,5 п.п., выигрыш лучшего trial на val в 1–3 п.п. и положительная медиана выигрыша на test.")
     heading(.70,"Данные и схема опыта")
@@ -89,13 +89,14 @@ with PdfPages("report.pdf") as pdf:
     para(.125,"Два запуска с seed 0 дали одинаковые предсказания и метрики каждой эпохи. Столбец фактической длительности различается, поэтому полные history.csv различны.")
     pdf.savefig(fig);plt.close(fig)
     fig=page(2,"Поиск на валидационной выборке")
+    duration = trials.duration.dt.total_seconds().sum()
     counts=trials.state.value_counts()
     epochs=sum(len(t.intermediate_values) for t in study.trials)
     saved=0
     for folder in rows["search",0]:
         h=pd.read_csv(folder/"history.csv")
         saved+=(30-len(h))*h.seconds.mean()
-    para(.81,f"TPE (seed 42) предложил 40 конфигураций последовательно. После первых 10 поиск продолжен из SQLite. MedianPruner сравнивал промежуточную точность после пяти стартовых попыток и пяти шагов прогрева. COMPLETE — {counts.get('COMPLETE',0)}, PRUNED — {counts.get('PRUNED',0)}, FAIL — {counts.get('FAIL',0)}. Выполнено {epochs} / 1200 эпох. Оценка экономии — {saved:.1f} с: для каждой остановленной попытки число пропущенных эпох умножено на её среднее время эпохи.")
+    para(.81,f"TPE (seed 42) предложил 40 конфигураций последовательно. После 10 попыток поиск продолжен из SQLite. MedianPruner: 5 стартовых trial и 5 шагов прогрева. COMPLETE — {counts.get('COMPLETE',0)}, PRUNED — {counts.get('PRUNED',0)}, FAIL — {counts.get('FAIL',0)}. Выполнено {epochs} из 1200 эпох, пропущено {1200-epochs}. Суммарная длительность trial по Optuna — {duration:.1f} с без паузы между процессами. Оценка экономии — {saved:.1f} с: для каждой остановленной попытки число пропущенных эпох умножено на её среднее время эпохи.")
     ax=fig.add_axes([.15,.42,.73,.20])
     full=trials[trials.state=="COMPLETE"]
     cut=trials[trials.state=="PRUNED"]
@@ -123,12 +124,13 @@ with PdfPages("report.pdf") as pdf:
     para(.46,f"По 360 изображений в каждой части. Медиана Δval {d.val.median():+.2f} п.п. (от {d.val.min():+.2f} до {d.val.max():+.2f}), Δtest {d.test.median():+.2f} п.п. (от {d.test.min():+.2f} до {d.test.max():+.2f}). Исправлено {d.fixed.sum()} и испорчено {d.lost.sum()} из 1800 пар ответов на тех же 360 изображениях.")
     para(.36,f"Лучший trial на val дал {study.best_value*100:.2f} % (прирост к медиане базы {study.best_value*100-np.median(acc):+.2f} п.п.). На новых seed средние точности лучшей модели составили {mean_best('val'):.2f} % на val и {mean_best('test'):.2f} % на test. Максимум по 40 попыткам подвержен смещению отбора. При переносе меняются seed и состав оцениваемых изображений.")
     heading(.235,"Вывод и проверка")
-    para(.215,f"В {sum(d.test>spread)} из 5 пар выигрыш на test превысил базовый размах {spread:.2f} п.п. "+("Критерий устойчивого улучшения выполнен." if all(d.test>spread) else "Критерий устойчивого улучшения по заданию не выполнен.")+" Вывод ограничен одним разбиением и пятью повторами.")
+    para(.215,f"В {sum(d.test>spread)} из 5 пар выигрыш на test превысил базовый размах {spread:.2f} п.п. "+("Критерий устойчивости выполнен. Прогноз о хотя бы одной прибавке ниже размаха не подтвердился." if all(d.test>spread) else "Критерий устойчивого улучшения по заданию не выполнен.")+" Вывод ограничен одним разбиением и пятью повторами.")
     para(.125,"ИИ подготовил код, прогноз, графики и текст. Проверены пример точности 3/4, пересчёт по CSV, смена seed, отклонение отрицательного lr и запуск из изменённого дерева Git.")
     pdf.savefig(fig);plt.close(fig)
 tracking()
 with mlflow.start_run(run_name="report"):
     mlflow.log_artifact("search_figures.png")
 mlflow.search_runs(experiment_names=["lr0"]).to_csv("mlflow_runs.csv",index=False)
+
 
 
